@@ -413,19 +413,34 @@ describe('Exploration Editor', function () {
     await explorationEditor.expectAnswerErrorMessageToBe(
       'Enter an answer to continue'
     );
-    // View Units Table.
-    await explorationEditor.expectUnitsTableToShowProperly();
-    // View Hint.
-    // TODO(#22766): Skip hint check for mobile, as hint button in mobile view gets
-    // covered by navigation in mobile view.
-    if (!explorationEditor.isViewportAtMobileWidth()) {
-      await explorationEditor.viewHint();
-      await explorationEditor.expectHintInHintModalToContain('The hint is 100');
-      await explorationEditor.closeHintModal();
+    let previewChecksSucceeded = false;
+    try {
+      // View Units Table.
+      await explorationEditor.expectUnitsTableToShowProperly();
+      // View Hint.
+      // TODO(#22766): Skip hint check for mobile, as hint button in mobile view gets
+      // covered by navigation in mobile view.
+      if (!explorationEditor.isViewportAtMobileWidth()) {
+        await explorationEditor.viewHint();
+        await explorationEditor.expectHintInHintModalToContain(
+          'The hint is 100'
+        );
+        await explorationEditor.closeHintModal();
+      }
+      // Submit a correct answer.
+      await explorationEditor.submitAnswerInInputField('0');
+      await explorationEditor.expectResponseFeedbackToBe('Great!');
+      previewChecksSucceeded = true;
+    } finally {
+      if (!previewChecksSucceeded) {
+        try {
+          await explorationEditor.navigateToEditorTab();
+          await explorationEditor.navigateToCard(CARD_NAMES.EIGHTH);
+        } catch (_cleanupError) {
+          // Preserve the original failure from preview checks.
+        }
+      }
     }
-    // Submit a correct answer.
-    await explorationEditor.submitAnswerInInputField('0');
-    await explorationEditor.expectResponseFeedbackToBe('Great!');
 
     // Navigate to next card.
     await explorationEditor.navigateToEditorTab();

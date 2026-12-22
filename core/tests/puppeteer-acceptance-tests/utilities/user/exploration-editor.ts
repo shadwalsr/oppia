@@ -433,6 +433,8 @@ const improvementsTabButton = '.e2e-test-improvements-tab';
 const formErrorContainer = '.e2e-test-form-error-container';
 const numberWithUnitsModalSelector =
   '.e2e-test-number-with-units-help-modal-header';
+const numberWithUnitsModalCloseButtonSelector =
+  '.oppia-help-modal-number-with-units .e2e-test-modal-close-button';
 const firstCardSettingsSelector = '.e2e-test-initial-state-select';
 const progressUIDSelector = '.e2e-test-progress-id';
 const customSelectedCharctersSelector = '.e2e-test-custom-letters';
@@ -7431,12 +7433,58 @@ export class ExplorationEditor extends BaseUser {
    * Checks if the Number With Units help modal header is present.
    */
   async expectUnitsTableToShowProperly(): Promise<void> {
-    await this.expectElementToBeVisible(showUnitFormatsButtonSelector);
-    await this.page.click(showUnitFormatsButtonSelector);
-    await this.expectElementToBeVisible(numberWithUnitsModalSelector);
-    await this.expectElementToBeVisible(closeModalButtonSelector);
-    await this.clickOnElementWithSelector(closeModalButtonSelector);
-    await this.expectElementToBeVisible(closeModalButtonSelector, false);
+    let modalClosed = false;
+    try {
+      await this.expectElementToBeVisible(showUnitFormatsButtonSelector);
+      await this.clickOnElementWithSelector(showUnitFormatsButtonSelector);
+      await this.expectElementToBeVisible(numberWithUnitsModalSelector);
+      await this.expectElementToBeVisible(
+        numberWithUnitsModalCloseButtonSelector
+      );
+      await this.clickOnElementWithSelector(
+        numberWithUnitsModalCloseButtonSelector
+      );
+      await this.expectElementToBeVisible(
+        numberWithUnitsModalCloseButtonSelector,
+        false
+      );
+      await this.expectElementToBeVisible(numberWithUnitsModalSelector, false);
+      await this.page.waitForFunction(
+        (selector: string) => document.querySelectorAll(selector).length === 0,
+        {},
+        activeModalBackdropSelector
+      );
+      modalClosed = true;
+    } finally {
+      if (!modalClosed) {
+        try {
+          const isCloseButtonVisible = await this.isElementVisible(
+            numberWithUnitsModalCloseButtonSelector,
+            true,
+            2000
+          );
+          if (isCloseButtonVisible) {
+            await this.clickOnElementWithSelector(
+              numberWithUnitsModalCloseButtonSelector
+            );
+            await this.expectElementToBeVisible(
+              numberWithUnitsModalSelector,
+              false
+            );
+            await this.page.waitForFunction(
+              (selector: string) =>
+                document.querySelectorAll(selector).length === 0,
+              {},
+              activeModalBackdropSelector
+            );
+          }
+        } catch (cleanupError) {
+          showMessage(
+            `Failed to close Number With Units modal during cleanup: ${cleanupError}`
+          );
+        }
+      }
+    }
   }
 
   /**
